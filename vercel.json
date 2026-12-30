@@ -71,6 +71,10 @@
       "destination": "/api/index.ts"
     },
     {
+      "source": "/api/ai/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
       "source": "/api/v1/(.*)",
       "destination": "/api/index.ts"
     }

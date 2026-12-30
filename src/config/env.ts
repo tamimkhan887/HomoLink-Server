@@ -36,6 +36,11 @@ const envSchema = z.object({
     .optional()
     .default("false"),
   GEMINI_API_KEY: z.string().trim().optional().default(""),
+  GEMINI_MODEL: z
+    .string()
+    .trim()
+    .optional()
+    .default("gemma-4-26b-a4b-it"),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -139,6 +144,7 @@ export const env = {
   sslcommerzStorePassword: raw.SSLCOMMERZ_STORE_PASSWORD,
   sslcommerzIsLive: raw.SSLCOMMERZ_IS_LIVE === "true",
   geminiApiKey: raw.GEMINI_API_KEY,
+  geminiModel: raw.GEMINI_MODEL || "gemma-4-26b-a4b-it",
 } as const;
 
 export const isProduction = env.nodeEnv === "production";
