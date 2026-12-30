@@ -25,6 +25,12 @@ function createApp(): Express {
   const application = express();
 
   application.disable("x-powered-by");
+  application.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+  });
   application.use(cors(corsOptions));
   application.use(morgan(isProduction ? "combined" : "dev"));
 
