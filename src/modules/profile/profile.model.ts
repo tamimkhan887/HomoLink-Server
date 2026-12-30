@@ -42,6 +42,8 @@ const applicationProfileSchema = new Schema(
   }
 );
 
+applicationProfileSchema.index({ district: 1 });
+
 export type ApplicationProfileDoc = InferSchemaType<
   typeof applicationProfileSchema
 >;

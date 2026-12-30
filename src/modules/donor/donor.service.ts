@@ -1,11 +1,18 @@
+import type { PipelineStage } from "mongoose";
 import { connectDB } from "../../config/database";
-import type {
-  BloodGroup,
-  DonorAvailability,
+import {
+  DONOR_AVAILABILITY,
+  type BloodGroup,
+  type DonorAvailability,
 } from "../../constants/blood-groups";
+import { USER_STATUSES } from "../authorization/authorization.constants";
 import { AppError } from "../../utils/appError";
 import { DonorProfileModel } from "./donor.model";
-import type { UpsertDonorInput } from "./donor.validation";
+import {
+  escapeRegex,
+  type PublicDonorQuery,
+  type UpsertDonorInput,
+} from "./donor.validation";
 
 export interface DonorProfileDTO {
   userId: string;
@@ -14,6 +21,26 @@ export interface DonorProfileDTO {
   lastDonationDate: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface PublicDonorDTO {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  district: string;
+  city: string;
+  available: boolean;
+  avatar: string | null;
+}
+
+export interface PublicDonorListResult {
+  data: PublicDonorDTO[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 function toDonorDTO(doc: {
@@ -34,6 +61,186 @@ function toDonorDTO(doc: {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
+}
+
+function buildPublicDonorPipeline(
+  matchDonor: Record<string, unknown>,
+  query?: Pick<PublicDonorQuery, "search" | "district">
+): PipelineStage[] {
+  const stages: PipelineStage[] = [
+    { $match: matchDonor },
+    {
+      $lookup: {
+        from: "user_profiles",
+        localField: "userId",
+        foreignField: "userId",
+        as: "profile",
+      },
+    },
+    {
+      $unwind: {
+        path: "$profile",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
+      $lookup: {
+        from: "user",
+        let: { uid: "$userId" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $or: [
+                  { $eq: [{ $toString: "$_id" }, "$$uid"] },
+                  { $eq: ["$id", "$$uid"] },
+                ],
+              },
+            },
+          },
+          {
+            $project: {
+              _id: 0,
+              name: 1,
+              image: 1,
+              status: 1,
+            },
+          },
+        ],
+        as: "account",
+      },
+    },
+    {
+      $unwind: {
+        path: "$account",
+        preserveNullAndEmptyArrays: false,
+      },
+    },
+    {
+      $match: {
+        "account.status": USER_STATUSES.ACTIVE,
+      },
+    },
+  ];
+
+  if (query?.district) {
+    const districtRegex = new RegExp(`^${escapeRegex(query.district)}$`, "i");
+    stages.push({
+      $match: {
+        "profile.district": districtRegex,
+      },
+    });
+  }
+
+  if (query?.search) {
+    const searchRegex = new RegExp(escapeRegex(query.search), "i");
+    stages.push({
+      $match: {
+        $or: [
+          { "account.name": searchRegex },
+          { "profile.district": searchRegex },
+          { "profile.city": searchRegex },
+        ],
+      },
+    });
+  }
+
+  // Strict privacy projection: never expose email, phone, address, or auth secrets
+  stages.push({
+    $project: {
+      _id: 0,
+      id: "$userId",
+      name: "$account.name",
+      bloodGroup: 1,
+      district: { $ifNull: ["$profile.district", ""] },
+      city: { $ifNull: ["$profile.city", ""] },
+      available: { $eq: ["$availability", DONOR_AVAILABILITY.AVAILABLE] },
+      avatar: {
+        $ifNull: ["$profile.imageUrl", { $ifNull: ["$account.image", null] }],
+      },
+      updatedAt: 1,
+    },
+  });
+
+  return stages;
+}
+
+export async function listPublicDonors(
+  query: PublicDonorQuery
+): Promise<PublicDonorListResult> {
+  await connectDB();
+
+  const matchDonor: Record<string, unknown> = {};
+  if (query.bloodGroup) {
+    matchDonor.bloodGroup = query.bloodGroup;
+  }
+  if (query.available !== undefined) {
+    matchDonor.availability = query.available
+      ? DONOR_AVAILABILITY.AVAILABLE
+      : DONOR_AVAILABILITY.UNAVAILABLE;
+  }
+
+  const skip = (query.page - 1) * query.limit;
+  const basePipeline = buildPublicDonorPipeline(matchDonor, {
+    search: query.search,
+    district: query.district,
+  });
+
+  const [result] = await DonorProfileModel.aggregate<{
+    items: Array<PublicDonorDTO & { updatedAt?: Date }>;
+    totalCount: Array<{ count: number }>;
+  }>([
+    ...basePipeline,
+    {
+      $sort: { updatedAt: -1, id: 1 },
+    },
+    {
+      $facet: {
+        items: [
+          { $skip: skip },
+          { $limit: query.limit },
+          { $project: { updatedAt: 0 } },
+        ],
+        totalCount: [{ $count: "count" }],
+      },
+    },
+  ]);
+
+  const total = result?.totalCount[0]?.count ?? 0;
+  const totalPages = total > 0 ? Math.ceil(total / query.limit) : 0;
+
+  return {
+    data: (result?.items ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      bloodGroup: item.bloodGroup,
+      district: item.district,
+      city: item.city,
+      available: item.available,
+      avatar: item.avatar ?? null,
+    })),
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages,
+    },
+  };
+}
+
+export async function getPublicDonorById(
+  donorId: string
+): Promise<PublicDonorDTO | null> {
+  await connectDB();
+
+  const pipeline = buildPublicDonorPipeline({ userId: donorId });
+  const [item] = await DonorProfileModel.aggregate<PublicDonorDTO>([
+    ...pipeline,
+    { $limit: 1 },
+    { $project: { updatedAt: 0 } },
+  ]);
+
+  return item ?? null;
 }
 
 export async function getMyDonorProfile(

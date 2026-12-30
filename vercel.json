@@ -23,6 +23,10 @@
       "destination": "/api/index.ts"
     },
     {
+      "source": "/api/donors",
+      "destination": "/api/index.ts"
+    },
+    {
       "source": "/api/donors/(.*)",
       "destination": "/api/index.ts"
     },

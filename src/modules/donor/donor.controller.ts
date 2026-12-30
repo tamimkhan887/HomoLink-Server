@@ -1,17 +1,78 @@
 import type { RequestHandler } from "express";
+import {
+  BLOOD_GROUPS,
+  DONOR_AVAILABILITY_VALUES,
+} from "../../constants/blood-groups";
 import type { ApiSuccessResponse } from "../../types/api";
 import { AppError } from "../../utils/appError";
 import { catchAsync } from "../../utils/catchAsync";
 import {
   getMyDonorProfile,
+  getPublicDonorById,
+  listPublicDonors,
   updateMyAvailability,
   upsertMyDonorProfile,
   type DonorProfileDTO,
+  type PublicDonorDTO,
 } from "./donor.service";
 import {
+  donorIdParamSchema,
+  publicDonorQuerySchema,
   updateAvailabilitySchema,
   upsertDonorSchema,
 } from "./donor.validation";
+
+export const handleGetDonorFilterMeta: RequestHandler = (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Donor filter metadata retrieved successfully",
+    data: {
+      bloodGroups: BLOOD_GROUPS,
+      availabilityOptions: DONOR_AVAILABILITY_VALUES,
+    },
+  });
+};
+
+export const handleListPublicDonors: RequestHandler = catchAsync(
+  async (req, res) => {
+    const parsed = publicDonorQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      const firstIssue =
+        parsed.error.issues[0]?.message ?? "Invalid donor query parameters.";
+      throw new AppError(firstIssue, 400);
+    }
+
+    const result = await listPublicDonors(parsed.data);
+    res.status(200).json({
+      success: true,
+      message: "Donors retrieved successfully",
+      data: result.data,
+      meta: result.meta,
+    });
+  }
+);
+
+export const handleGetPublicDonorById: RequestHandler = catchAsync(
+  async (req, res) => {
+    const parsed = donorIdParamSchema.safeParse(req.params.id);
+    if (!parsed.success) {
+      throw new AppError("Invalid donor identifier.", 400);
+    }
+
+    const donor = await getPublicDonorById(parsed.data);
+    if (!donor) {
+      throw new AppError("Donor not found.", 404);
+    }
+
+    const response: ApiSuccessResponse<PublicDonorDTO> = {
+      success: true,
+      message: "Donor retrieved successfully",
+      data: donor,
+    };
+
+    res.status(200).json(response);
+  }
+);
 
 export const handleGetMyDonorProfile: RequestHandler = catchAsync(
   async (req, res) => {

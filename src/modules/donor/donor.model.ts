@@ -36,6 +36,8 @@ const donorProfileSchema = new Schema(
   }
 );
 
+donorProfileSchema.index({ bloodGroup: 1, availability: 1, updatedAt: -1 });
+
 export type DonorProfileDoc = InferSchemaType<typeof donorProfileSchema>;
 
 export const DonorProfileModel =
