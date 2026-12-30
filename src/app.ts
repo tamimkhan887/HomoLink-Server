@@ -9,7 +9,9 @@ import { errorHandler } from "./middlewares/error-handler";
 import { notFoundHandler } from "./middlewares/not-found";
 import { authRouter } from "./modules/auth/auth.routes";
 import { authorizationRouter } from "./modules/authorization/authorization.routes";
+import { donorRouter } from "./modules/donor/donor.routes";
 import { healthRouter } from "./modules/health/health.route";
+import { profileRouter } from "./modules/profile/profile.routes";
 import { catchAsync } from "./utils/catchAsync";
 
 function createApp(): Express {
@@ -38,6 +40,8 @@ function createApp(): Express {
 
   application.use("/api/health", healthRouter);
   application.use("/api/v1/auth", authRouter);
+  application.use("/api/profiles", profileRouter);
+  application.use("/api/donors", donorRouter);
 
   // Verification routes are enabled only outside production
   if (!isProduction) {

@@ -19,6 +19,14 @@
       "destination": "/api/index.ts"
     },
     {
+      "source": "/api/profiles/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/api/donors/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
       "source": "/api/v1/(.*)",
       "destination": "/api/index.ts"
     }

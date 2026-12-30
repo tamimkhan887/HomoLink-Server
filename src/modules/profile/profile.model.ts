@@ -1,0 +1,56 @@
+import mongoose, { Schema, type InferSchemaType } from "mongoose";
+
+const applicationProfileSchema = new Schema(
+  {
+    userId: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      index: true,
+    },
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+    },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+    district: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+    },
+    imageUrl: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+  },
+  {
+    timestamps: true,
+    collection: "user_profiles",
+    strict: true,
+  }
+);
+
+export type ApplicationProfileDoc = InferSchemaType<
+  typeof applicationProfileSchema
+>;
+
+export const ApplicationProfileModel =
+  (mongoose.models.ApplicationProfile as
+    | mongoose.Model<ApplicationProfileDoc>
+    | undefined) ??
+  mongoose.model<ApplicationProfileDoc>(
+    "ApplicationProfile",
+    applicationProfileSchema
+  );
