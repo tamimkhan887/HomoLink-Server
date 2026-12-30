@@ -31,6 +31,10 @@ const envSchema = z.object({
   IMGBB_API_KEY: z.string().trim().optional().default(""),
   SSLCOMMERZ_STORE_ID: z.string().trim().optional().default(""),
   SSLCOMMERZ_STORE_PASSWORD: z.string().trim().optional().default(""),
+  SSLCOMMERZ_IS_LIVE: z
+    .enum(["true", "false"])
+    .optional()
+    .default("false"),
   GEMINI_API_KEY: z.string().trim().optional().default(""),
 });
 
@@ -133,6 +137,7 @@ export const env = {
   imgbbApiKey: raw.IMGBB_API_KEY,
   sslcommerzStoreId: raw.SSLCOMMERZ_STORE_ID,
   sslcommerzStorePassword: raw.SSLCOMMERZ_STORE_PASSWORD,
+  sslcommerzIsLive: raw.SSLCOMMERZ_IS_LIVE === "true",
   geminiApiKey: raw.GEMINI_API_KEY,
 } as const;
 

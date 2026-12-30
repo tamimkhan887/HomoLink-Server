@@ -15,6 +15,7 @@ import { donationRequestRouter } from "./modules/donations/donation-request.rout
 import { donorRouter } from "./modules/donor/donor.routes";
 import { healthRouter } from "./modules/health/health.route";
 import { notificationRouter } from "./modules/notifications/notification.routes";
+import { paymentRouter } from "./modules/payment/payment.routes";
 import { profileRouter } from "./modules/profile/profile.routes";
 import { dashboardRouter } from "./modules/statistics/donor-dashboard.routes";
 import { catchAsync } from "./utils/catchAsync";
@@ -52,6 +53,7 @@ function createApp(): Express {
   application.use("/api/donations", donationRecordRouter);
   application.use("/api/dashboard", dashboardRouter);
   application.use("/api/admin", adminRouter);
+  application.use("/api/payments", paymentRouter);
 
   // Verification routes are enabled only outside production
   if (!isProduction) {
