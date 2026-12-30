@@ -15,6 +15,8 @@ const mongoUriSchema = z
     }
   );
 
+const urlSchema = z.string().trim().url();
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
@@ -22,6 +24,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGODB_URI: z.string().trim().optional().default(""),
   CLIENT_URL: z.string().trim().optional().default(""),
+  FRONTEND_URL: z.string().trim().optional().default(""),
   BETTER_AUTH_SECRET: z.string().trim().optional().default(""),
   BETTER_AUTH_URL: z.string().trim().optional().default(""),
   JWT_SECRET: z.string().trim().optional().default(""),
@@ -42,20 +45,25 @@ if (!parsed.success) {
 
 const raw = parsed.data;
 
-function parseAllowedOrigins(clientUrl: string): string[] {
-  if (!clientUrl) {
+function parseAllowedOrigins(frontendUrl: string, clientUrl: string): string[] {
+  const combined = [frontendUrl, clientUrl]
+    .filter((value) => value.length > 0)
+    .join(",");
+
+  if (!combined) {
     return ["http://localhost:3000"];
   }
 
-  return clientUrl
+  const origins = combined
     .split(",")
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter((origin) => origin.length > 0);
+
+  return Array.from(new Set(origins));
 }
 
 /**
  * Validates MONGODB_URI presence and scheme without ever logging or returning secrets.
- * Call this before initiating a database connection.
  */
 export function assertMongoUriConfigured(uri: string = raw.MONGODB_URI): string {
   if (!uri) {
@@ -74,14 +82,53 @@ export function assertMongoUriConfigured(uri: string = raw.MONGODB_URI): string 
   return check.data;
 }
 
+/**
+ * Validates Better Auth environment configuration without ever exposing secrets.
+ */
+export function assertAuthEnvConfigured(): {
+  secret: string;
+  baseUrl: string;
+  trustedOrigins: string[];
+} {
+  if (!raw.BETTER_AUTH_SECRET || raw.BETTER_AUTH_SECRET.length < 32) {
+    throw new Error(
+      "BETTER_AUTH_SECRET must be set and at least 32 characters long. Generate one with: openssl rand -base64 32"
+    );
+  }
+
+  const baseUrl = raw.BETTER_AUTH_URL || `http://localhost:${raw.PORT}`;
+  if (!urlSchema.safeParse(baseUrl).success) {
+    throw new Error("BETTER_AUTH_URL must be a valid HTTP/HTTPS URL.");
+  }
+
+  const trustedOrigins = parseAllowedOrigins(raw.FRONTEND_URL, raw.CLIENT_URL);
+  for (const origin of trustedOrigins) {
+    if (!urlSchema.safeParse(origin).success) {
+      throw new Error(
+        "FRONTEND_URL / CLIENT_URL must contain valid HTTP/HTTPS origins."
+      );
+    }
+  }
+
+  return {
+    secret: raw.BETTER_AUTH_SECRET,
+    baseUrl: baseUrl.replace(/\/+$/, ""),
+    trustedOrigins,
+  };
+}
+
 export const env = {
   nodeEnv: raw.NODE_ENV,
   port: raw.PORT,
   mongodbUri: raw.MONGODB_URI,
   clientUrl: raw.CLIENT_URL,
-  allowedOrigins: parseAllowedOrigins(raw.CLIENT_URL),
+  frontendUrl: raw.FRONTEND_URL,
+  allowedOrigins: parseAllowedOrigins(raw.FRONTEND_URL, raw.CLIENT_URL),
   betterAuthSecret: raw.BETTER_AUTH_SECRET,
-  betterAuthUrl: raw.BETTER_AUTH_URL,
+  betterAuthUrl: (raw.BETTER_AUTH_URL || `http://localhost:${raw.PORT}`).replace(
+    /\/+$/,
+    ""
+  ),
   jwtSecret: raw.JWT_SECRET,
   imgbbApiKey: raw.IMGBB_API_KEY,
   sslcommerzStoreId: raw.SSLCOMMERZ_STORE_ID,

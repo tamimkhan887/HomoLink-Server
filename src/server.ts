@@ -1,15 +1,18 @@
 import { app } from "./app";
+import { getAuth } from "./config/auth";
 import { connectDB, disconnectDB } from "./config/database";
-import { assertMongoUriConfigured, env } from "./config/env";
+import { assertAuthEnvConfigured, assertMongoUriConfigured, env } from "./config/env";
 
 async function startServer(): Promise<void> {
   try {
     assertMongoUriConfigured(env.mongodbUri);
+    assertAuthEnvConfigured();
     await connectDB();
+    await getAuth();
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "Database initialization failed.";
-    // Avoid logging raw URIs or credentials on startup failure.
+      error instanceof Error ? error.message : "Server initialization failed.";
+    // Never log raw URIs, secrets, or credentials on startup failure.
     console.error(`[server] Startup aborted: ${message}`);
     process.exit(1);
   }

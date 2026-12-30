@@ -1,22 +1,42 @@
+import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express, { type Express } from "express";
 import morgan from "morgan";
+import { getAuth } from "./config/auth";
 import { corsOptions } from "./config/cors";
 import { isProduction } from "./config/env";
 import { errorHandler } from "./middlewares/error-handler";
 import { notFoundHandler } from "./middlewares/not-found";
+import { authRouter } from "./modules/auth/auth.routes";
 import { healthRouter } from "./modules/health/health.route";
+import { catchAsync } from "./utils/catchAsync";
 
 function createApp(): Express {
   const application = express();
 
   application.disable("x-powered-by");
   application.use(cors(corsOptions));
-  application.use(express.json({ limit: "1mb" }));
-  application.use(express.urlencoded({ extended: true }));
   application.use(morgan(isProduction ? "combined" : "dev"));
 
+  /**
+   * Better Auth official Express 5 integration.
+   * MUST be mounted BEFORE express.json() so raw request bodies remain intact.
+   */
+  application.all(
+    "/api/auth/{*splat}",
+    catchAsync(async (req, res) => {
+      const auth = await getAuth();
+      const handler = toNodeHandler(auth);
+      await handler(req, res);
+    })
+  );
+
+  // Body parsers apply to application routes mounted after Better Auth
+  application.use(express.json({ limit: "1mb" }));
+  application.use(express.urlencoded({ extended: true }));
+
   application.use("/api/health", healthRouter);
+  application.use("/api/v1/auth", authRouter);
 
   // Future feature routers will be mounted here under /api/v1/*
 

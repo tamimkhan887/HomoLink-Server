@@ -149,7 +149,18 @@ Add `NODE_ENV=production`, `MONGODB_URI`, and `CLIENT_URL` in **Vercel Project S
 - `npm run lint` — Run ESLint across TypeScript source files
 - `npm run typecheck` — Run strict TypeScript type checking without emitting files
 
+## Authentication (Better Auth)
+
+Authentication is powered by **Better Auth** using the official MongoDB adapter reusing the shared Mongoose connection (`src/config/auth.ts`).
+
+- Required env vars: `BETTER_AUTH_SECRET` (min 32 chars; generate with `openssl rand -base64 32`), `BETTER_AUTH_URL`, and `FRONTEND_URL`.
+- Auth endpoints: `/api/auth/*` (`sign-up/email`, `sign-in/email`, `sign-out`, `get-session`).
+- Protected test endpoint: `GET /api/v1/auth/me` (requires valid session cookie; returns `401` otherwise).
+
+See [`docs/authentication.md`](./docs/authentication.md) for full details, `curl` examples, and Vercel cross-origin cookie considerations.
+
 ## Documentation
 
 - [`docs/architecture.md`](./docs/architecture.md) — Modular structure, request lifecycle, and entry points
 - [`docs/database-design.md`](./docs/database-design.md) — Planned collections, enums, relationships, and indexes
+- [`docs/authentication.md`](./docs/authentication.md) — Better Auth configuration, endpoints, CORS, and cookies
