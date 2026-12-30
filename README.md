@@ -164,3 +164,4 @@ See [`docs/authentication.md`](./docs/authentication.md) for full details, `curl
 - [`docs/architecture.md`](./docs/architecture.md) — Modular structure, request lifecycle, and entry points
 - [`docs/database-design.md`](./docs/database-design.md) — Planned collections, enums, relationships, and indexes
 - [`docs/authentication.md`](./docs/authentication.md) — Better Auth configuration, endpoints, CORS, and cookies
+- [`docs/authorization.md`](./docs/authorization.md) — RBAC roles, statuses, middleware, migration, and admin provisioning

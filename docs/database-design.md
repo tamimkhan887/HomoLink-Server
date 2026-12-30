@@ -84,4 +84,5 @@ Better Auth user (1) ──── (0..*) chat_conversations [optional]
 | MongoDB Atlas connection & serverless reuse (`src/config/database.ts`) | **Implemented** |
 | Environment validation (`src/config/env.ts` with `zod`) | **Implemented** |
 | Health & DB readiness endpoints (`/api/health`, `/api/health/db`) | **Implemented** |
-| All domain collections above (`user_profiles`, `donation_requests`, etc.) | **Proposed (future stages)** |
+| Better Auth user `role` & `status` fields, RBAC middleware & scripts | **Implemented** |
+| All remaining domain collections (`user_profiles`, `donation_requests`, etc.) | **Proposed (future stages)** |

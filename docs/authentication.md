@@ -122,4 +122,4 @@ curl -i -b cookies.txt -c cookies.txt -X POST http://localhost:5000/api/auth/sig
   - `BETTER_AUTH_SECRET must be set and at least 32 characters long` — generate with `openssl rand -base64 32`.
   - `Origin not allowed by CORS` — ensure `FRONTEND_URL` matches the exact browser origin (no trailing slash).
   - `401 Unauthorized` on `/api/v1/auth/me` — ensure cookies/credentials are sent (`credentials: "include"` on frontend fetches).
-- **Future stage:** Role-based authorization (`donor`, `volunteer`, `admin`) and application `user_profiles` will build on top of `requireAuth` in upcoming stages.
+- **Future stage:** Administrative user management endpoints (listing, pagination, role changes, blocking) will build on top of `requireAuth`, `requireActiveUser`, and `requireAdmin`. See [`docs/authorization.md`](./authorization.md) for the implemented RBAC system.

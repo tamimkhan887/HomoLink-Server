@@ -12,7 +12,10 @@
     "build": "tsc",
     "start": "node dist/src/server.js",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "migrate:auth-fields": "tsx scripts/backfill-user-authorization.ts",
+    "admin:provision": "tsx scripts/provision-admin.ts"
   },
   "keywords": [],
   "author": "",

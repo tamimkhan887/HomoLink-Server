@@ -1,6 +1,10 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import type { Db, MongoClient } from "mongodb";
+import {
+  USER_ROLES,
+  USER_STATUSES,
+} from "../modules/authorization/authorization.constants";
 import { connectDB } from "./database";
 import { assertAuthEnvConfigured, isProduction } from "./env";
 
@@ -21,9 +25,56 @@ function createAuthInstance(
     emailAndPassword: {
       enabled: true,
     },
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: USER_ROLES.DONOR,
+          input: false,
+        },
+        status: {
+          type: "string",
+          required: false,
+          defaultValue: USER_STATUSES.ACTIVE,
+          input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            // Defense in depth: public registrations always start as active donor.
+            return {
+              data: {
+                ...user,
+                role: USER_ROLES.DONOR,
+                status: USER_STATUSES.ACTIVE,
+              },
+            };
+          },
+        },
+        update: {
+          before: async (user) => {
+            // Defense in depth: strip server-controlled authorization fields
+            // from any public Better Auth user update payload.
+            const safeData = { ...user } as Record<string, unknown>;
+            delete safeData.role;
+            delete safeData.status;
+            return {
+              data: safeData,
+            };
+          },
+        },
+      },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 7, // 7 days
       updateAge: 60 * 60 * 24, // refresh session once per day of activity
+      cookieCache: {
+        enabled: false,
+      },
     },
     advanced: {
       useSecureCookies: isProduction,

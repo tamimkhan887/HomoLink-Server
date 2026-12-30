@@ -8,6 +8,7 @@ import { isProduction } from "./config/env";
 import { errorHandler } from "./middlewares/error-handler";
 import { notFoundHandler } from "./middlewares/not-found";
 import { authRouter } from "./modules/auth/auth.routes";
+import { authorizationRouter } from "./modules/authorization/authorization.routes";
 import { healthRouter } from "./modules/health/health.route";
 import { catchAsync } from "./utils/catchAsync";
 
@@ -37,6 +38,11 @@ function createApp(): Express {
 
   application.use("/api/health", healthRouter);
   application.use("/api/v1/auth", authRouter);
+
+  // Verification routes are enabled only outside production
+  if (!isProduction) {
+    application.use("/api/v1/authorization", authorizationRouter);
+  }
 
   // Future feature routers will be mounted here under /api/v1/*
 
