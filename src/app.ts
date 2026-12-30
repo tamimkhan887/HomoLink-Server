@@ -7,6 +7,7 @@ import { corsOptions } from "./config/cors";
 import { isProduction } from "./config/env";
 import { errorHandler } from "./middlewares/error-handler";
 import { notFoundHandler } from "./middlewares/not-found";
+import { adminRouter } from "./modules/admin/admin.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { authorizationRouter } from "./modules/authorization/authorization.routes";
 import { donationRecordRouter } from "./modules/donation-history/donation-record.routes";
@@ -50,6 +51,7 @@ function createApp(): Express {
   application.use("/api/notifications", notificationRouter);
   application.use("/api/donations", donationRecordRouter);
   application.use("/api/dashboard", dashboardRouter);
+  application.use("/api/admin", adminRouter);
 
   // Verification routes are enabled only outside production
   if (!isProduction) {
