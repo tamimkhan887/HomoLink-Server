@@ -47,6 +47,18 @@
       "destination": "/api/index.ts"
     },
     {
+      "source": "/api/donations",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/api/donations/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/api/dashboard/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
       "source": "/api/v1/(.*)",
       "destination": "/api/index.ts"
     }

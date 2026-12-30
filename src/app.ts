@@ -9,11 +9,13 @@ import { errorHandler } from "./middlewares/error-handler";
 import { notFoundHandler } from "./middlewares/not-found";
 import { authRouter } from "./modules/auth/auth.routes";
 import { authorizationRouter } from "./modules/authorization/authorization.routes";
+import { donationRecordRouter } from "./modules/donation-history/donation-record.routes";
 import { donationRequestRouter } from "./modules/donations/donation-request.routes";
 import { donorRouter } from "./modules/donor/donor.routes";
 import { healthRouter } from "./modules/health/health.route";
 import { notificationRouter } from "./modules/notifications/notification.routes";
 import { profileRouter } from "./modules/profile/profile.routes";
+import { dashboardRouter } from "./modules/statistics/donor-dashboard.routes";
 import { catchAsync } from "./utils/catchAsync";
 
 function createApp(): Express {
@@ -46,6 +48,8 @@ function createApp(): Express {
   application.use("/api/donors", donorRouter);
   application.use("/api/requests", donationRequestRouter);
   application.use("/api/notifications", notificationRouter);
+  application.use("/api/donations", donationRecordRouter);
+  application.use("/api/dashboard", dashboardRouter);
 
   // Verification routes are enabled only outside production
   if (!isProduction) {
