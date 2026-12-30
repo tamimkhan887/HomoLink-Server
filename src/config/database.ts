@@ -1,3 +1,4 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
 import { assertMongoUriConfigured, env } from "./env";
 
@@ -83,11 +84,33 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(uri, {
-      bufferCommands: false,
-      maxPoolSize: 10,
-      serverSelectionTimeoutMS: 5000,
-    });
+    cached.promise = (async () => {
+      const options = {
+        bufferCommands: false,
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 5000,
+      };
+      try {
+        return await mongoose.connect(uri, options);
+      } catch (error) {
+        const isSrvDnsError =
+          uri.startsWith("mongodb+srv://") &&
+          error instanceof Error &&
+          (error.message.includes("querySrv ECONNREFUSED") ||
+            error.message.includes("querySrv ENOTFOUND"));
+
+        if (!isSrvDnsError) {
+          throw error;
+        }
+
+        // Local ISP/router DNS can refuse MongoDB Atlas SRV lookups; retry via public DNS.
+        console.warn(
+          "[database] SRV DNS lookup refused by system resolver; retrying with public DNS fallback."
+        );
+        dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        return await mongoose.connect(uri, options);
+      }
+    })();
   }
 
   try {
