@@ -5,6 +5,7 @@ import {
   requireAdmin,
 } from "../authorization/authorization.middleware";
 import { handleListAdminPayments } from "../payment/payment.controller";
+import { reportsRouter } from "../reports/reports.routes";
 import {
   handleAdminDashboard,
   handleListAdminDonations,
@@ -30,5 +31,6 @@ adminRouter.get("/donations", handleListAdminDonations);
 adminRouter.patch("/donations/:id/verification", handleVerifyAdminDonation);
 adminRouter.get("/activity-logs", handleListAuditLogs);
 adminRouter.get("/payments", handleListAdminPayments);
+adminRouter.use("/reports", reportsRouter);
 
 export { adminRouter };
