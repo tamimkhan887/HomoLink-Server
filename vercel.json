@@ -39,6 +39,14 @@
       "destination": "/api/index.ts"
     },
     {
+      "source": "/api/notifications",
+      "destination": "/api/index.ts"
+    },
+    {
+      "source": "/api/notifications/(.*)",
+      "destination": "/api/index.ts"
+    },
+    {
       "source": "/api/v1/(.*)",
       "destination": "/api/index.ts"
     }

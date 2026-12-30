@@ -5,6 +5,8 @@ import {
   USER_ROLES,
   type UserRole,
 } from "../authorization/authorization.constants";
+import { NOTIFICATION_TYPES } from "../notifications/notification.model";
+import { createNotification } from "../notifications/notification.service";
 import {
   BloodDonationRequestModel,
   REQUEST_STATUSES,
@@ -320,6 +322,18 @@ export async function updateDonationRequest(
     throw new AppError("Request could not be updated.", 409);
   }
 
+  if (updated.donorId) {
+    await createNotification({
+      recipientId: updated.donorId,
+      actorId: actor.id,
+      type: NOTIFICATION_TYPES.REQUEST_UPDATED,
+      title: "Donation request updated",
+      message: "Details on a donation request you responded to were updated.",
+      relatedRequestId: String(updated._id),
+      actionUrl: `/donation-requests/${String(updated._id)}`,
+    });
+  }
+
   return toPrivateDTO(updated);
 }
 
@@ -379,6 +393,32 @@ export async function transitionRequestStatus(
 
   if (!updated) {
     throw new AppError("Request status changed concurrently. Please retry.", 409);
+  }
+
+  if (
+    updated.donorId &&
+    (nextStatus === REQUEST_STATUSES.DONE ||
+      nextStatus === REQUEST_STATUSES.CANCELED)
+  ) {
+    await createNotification({
+      recipientId: updated.donorId,
+      actorId: actor.id,
+      type:
+        nextStatus === REQUEST_STATUSES.DONE
+          ? NOTIFICATION_TYPES.REQUEST_FULFILLED
+          : NOTIFICATION_TYPES.REQUEST_CANCELLED,
+      title:
+        nextStatus === REQUEST_STATUSES.DONE
+          ? "Donation marked as completed"
+          : "Donation request canceled",
+      message:
+        nextStatus === REQUEST_STATUSES.DONE
+          ? "A blood donation request you supported has been marked as completed."
+          : "A blood donation request you responded to has been canceled.",
+      relatedRequestId: String(updated._id),
+      actionUrl: `/donation-requests/${String(updated._id)}`,
+      eventKey: `status:${String(updated._id)}:${nextStatus}`,
+    });
   }
 
   return toPrivateDTO(updated);
@@ -460,6 +500,17 @@ export async function respondToRequest(
       409
     );
   }
+
+  await createNotification({
+    recipientId: updated.requesterId,
+    actorId: actor.id,
+    type: NOTIFICATION_TYPES.DONOR_RESPONDED,
+    title: "Your request received a response",
+    message: "A donor has stepped forward for your blood donation request.",
+    relatedRequestId: String(updated._id),
+    actionUrl: `/donation-requests/${String(updated._id)}`,
+    eventKey: `respond:${String(updated._id)}:${actor.id}`,
+  });
 
   return toPrivateDTO(updated);
 }
