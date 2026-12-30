@@ -4,9 +4,10 @@ export interface ApiSuccessResponse<T = undefined> {
   data?: T;
 }
 
-export interface ApiErrorResponse {
+export interface ApiErrorResponse<T = undefined> {
   success: false;
   message: string;
+  data?: T;
   error?: {
     path?: string;
     method?: string;

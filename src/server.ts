@@ -1,30 +1,27 @@
 import { app } from "./app";
 import { connectDB, disconnectDB } from "./config/database";
-import { env } from "./config/env";
+import { assertMongoUriConfigured, env } from "./config/env";
 
 async function startServer(): Promise<void> {
-  if (env.mongodbUri) {
-    try {
-      await connectDB();
-      console.log("MongoDB connected successfully");
-    } catch (error) {
-      console.error("Failed to connect to MongoDB on startup:", error);
-      process.exit(1);
-    }
-  } else {
-    console.warn(
-      "MONGODB_URI is not set. Starting server without database connection (health endpoint remains available)."
-    );
+  try {
+    assertMongoUriConfigured(env.mongodbUri);
+    await connectDB();
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Database initialization failed.";
+    // Avoid logging raw URIs or credentials on startup failure.
+    console.error(`[server] Startup aborted: ${message}`);
+    process.exit(1);
   }
 
   const server = app.listen(env.port, () => {
-    console.log(
-      `Blood Donation API listening on http://localhost:${env.port} (${env.nodeEnv})`
+    console.info(
+      `[server] Blood Donation API listening on http://localhost:${env.port} (${env.nodeEnv})`
     );
   });
 
   const shutdown = async (signal: string): Promise<void> => {
-    console.log(`Received ${signal}. Shutting down gracefully...`);
+    console.info(`[server] Received ${signal}. Shutting down gracefully...`);
     server.close(async () => {
       await disconnectDB();
       process.exit(0);

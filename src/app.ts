@@ -5,7 +5,7 @@ import { corsOptions } from "./config/cors";
 import { isProduction } from "./config/env";
 import { errorHandler } from "./middlewares/error-handler";
 import { notFoundHandler } from "./middlewares/not-found";
-import type { ApiSuccessResponse } from "./types/api";
+import { healthRouter } from "./modules/health/health.route";
 
 function createApp(): Express {
   const application = express();
@@ -16,14 +16,7 @@ function createApp(): Express {
   application.use(express.urlencoded({ extended: true }));
   application.use(morgan(isProduction ? "combined" : "dev"));
 
-  application.get("/api/health", (_req, res) => {
-    const response: ApiSuccessResponse = {
-      success: true,
-      message: "Blood Donation API is running",
-    };
-
-    res.status(200).json(response);
-  });
+  application.use("/api/health", healthRouter);
 
   // Future feature routers will be mounted here under /api/v1/*
 
