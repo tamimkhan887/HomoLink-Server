@@ -1,6 +1,4 @@
-import { fromNodeHeaders } from "better-auth/node";
 import type { RequestHandler } from "express";
-import { getAuth } from "../../config/auth";
 import { AppError } from "../../utils/appError";
 import { catchAsync } from "../../utils/catchAsync";
 import { getAuthorizationContext } from "../authorization/authorization.service";
@@ -112,6 +110,10 @@ export const handleGetRequestById: RequestHandler = catchAsync(
 
     // Optional session inspection to decide whether to include private fields
     try {
+      const [{ fromNodeHeaders }, { getAuth }] = await Promise.all([
+        import("better-auth/node"),
+        import("../../config/auth.js"),
+      ]);
       const auth = await getAuth();
       const session = await auth.api.getSession({
         headers: fromNodeHeaders(req.headers),

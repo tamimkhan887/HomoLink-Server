@@ -1,5 +1,3 @@
-import { betterAuth } from "better-auth";
-import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import type { Db, MongoClient } from "mongodb";
 import {
   USER_ROLES,
@@ -8,11 +6,17 @@ import {
 import { connectDB } from "./database";
 import { assertAuthEnvConfigured, isProduction } from "./env";
 
-function createAuthInstance(
+async function createAuthInstance(
   db: Db,
   client: MongoClient,
   config: ReturnType<typeof assertAuthEnvConfigured>
 ) {
+  // Dynamically import ESM-only better-auth so CommonJS builds work cleanly on Vercel
+  const [{ betterAuth }, { mongodbAdapter }] = await Promise.all([
+    import("better-auth"),
+    import("better-auth/adapters/mongodb"),
+  ]);
+
   return betterAuth({
     appName: "HemoLink",
     baseURL: config.baseUrl,
@@ -87,7 +91,7 @@ function createAuthInstance(
   });
 }
 
-export type AuthInstance = ReturnType<typeof createAuthInstance>;
+export type AuthInstance = Awaited<ReturnType<typeof createAuthInstance>>;
 
 interface AuthCache {
   instance: AuthInstance | null;
