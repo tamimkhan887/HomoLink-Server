@@ -9,6 +9,7 @@ import { adminRouter } from "./modules/admin/admin.routes";
 import { aiRouter } from "./modules/ai/ai.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { authorizationRouter } from "./modules/authorization/authorization.routes";
+import { contactRouter } from "./modules/contact/contact.routes";
 import { donationRecordRouter } from "./modules/donation-history/donation-record.routes";
 import { donationRequestRouter } from "./modules/donations/donation-request.routes";
 import { donorRouter } from "./modules/donor/donor.routes";
@@ -73,6 +74,7 @@ function createApp(): Express {
   application.use("/api/admin", adminRouter);
   application.use("/api/payments", paymentRouter);
   application.use("/api/ai", aiRouter);
+  application.use("/api/contact", contactRouter);
 
   // Verification routes are enabled only outside production
   if (!isProduction) {
