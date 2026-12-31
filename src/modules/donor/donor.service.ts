@@ -28,6 +28,7 @@ export interface PublicDonorDTO {
   name: string;
   bloodGroup: BloodGroup;
   district: string;
+  upazila: string;
   city: string;
   available: boolean;
   avatar: string | null;
@@ -83,6 +84,19 @@ function buildPublicDonorPipeline(
         preserveNullAndEmptyArrays: true,
       },
     },
+  ];
+
+  // Filter district EARLY before the correlated `user` lookup for better performance
+  if (query?.district) {
+    const districtRegex = new RegExp(`^${escapeRegex(query.district)}$`, "i");
+    stages.push({
+      $match: {
+        "profile.district": districtRegex,
+      },
+    });
+  }
+
+  stages.push(
     {
       $lookup: {
         from: "user",
@@ -120,17 +134,8 @@ function buildPublicDonorPipeline(
       $match: {
         "account.status": USER_STATUSES.ACTIVE,
       },
-    },
-  ];
-
-  if (query?.district) {
-    const districtRegex = new RegExp(`^${escapeRegex(query.district)}$`, "i");
-    stages.push({
-      $match: {
-        "profile.district": districtRegex,
-      },
-    });
-  }
+    }
+  );
 
   if (query?.search) {
     const searchRegex = new RegExp(escapeRegex(query.search), "i");
@@ -139,6 +144,7 @@ function buildPublicDonorPipeline(
         $or: [
           { "account.name": searchRegex },
           { "profile.district": searchRegex },
+          { "profile.upazila": searchRegex },
           { "profile.city": searchRegex },
         ],
       },
@@ -153,6 +159,7 @@ function buildPublicDonorPipeline(
       name: "$account.name",
       bloodGroup: 1,
       district: { $ifNull: ["$profile.district", ""] },
+      upazila: { $ifNull: ["$profile.upazila", ""] },
       city: { $ifNull: ["$profile.city", ""] },
       available: { $eq: ["$availability", DONOR_AVAILABILITY.AVAILABLE] },
       avatar: {
@@ -215,6 +222,7 @@ export async function listPublicDonors(
       name: item.name,
       bloodGroup: item.bloodGroup,
       district: item.district,
+      upazila: item.upazila ?? "",
       city: item.city,
       available: item.available,
       avatar: item.avatar ?? null,

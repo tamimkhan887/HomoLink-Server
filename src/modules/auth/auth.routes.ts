@@ -8,6 +8,7 @@ import {
 } from "../authorization/permissions";
 import { requireAuth } from "./auth.middleware";
 import type { AuthenticatedUser } from "./auth.types";
+import { signAccessToken } from "./jwt.service";
 
 interface AuthenticatedContextPayload extends AuthenticatedUser {
   image: string | null;
@@ -77,6 +78,37 @@ authRouter.get("/context", requireAuth, requireActiveUser, (req, res) => {
   };
 
   res.status(200).json(response);
+});
+
+/**
+ * Issues a signed HS256 JWT access token for an already-authenticated, active user.
+ * Clients can pass `Authorization: Bearer <token>` on private API requests.
+ */
+authRouter.post("/jwt", requireAuth, requireActiveUser, (req, res) => {
+  const user = req.auth?.user;
+  if (!user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const { token, expiresIn } = signAccessToken({
+    id: user.id,
+    email: user.email,
+    name: user.name,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "JWT access token issued successfully",
+    data: {
+      token,
+      tokenType: "Bearer",
+      expiresIn,
+    },
+  });
 });
 
 export { authRouter };
