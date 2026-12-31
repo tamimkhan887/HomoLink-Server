@@ -32,6 +32,8 @@ export interface PublicDonorDTO {
   city: string;
   available: boolean;
   avatar: string | null;
+  email?: string;
+  phone?: string;
 }
 
 export interface PublicDonorListResult {
@@ -66,7 +68,8 @@ function toDonorDTO(doc: {
 
 function buildPublicDonorPipeline(
   matchDonor: Record<string, unknown>,
-  query?: Pick<PublicDonorQuery, "search" | "district">
+  query?: Pick<PublicDonorQuery, "search" | "district">,
+  includeContact = false
 ): PipelineStage[] {
   const stages: PipelineStage[] = [
     { $match: matchDonor },
@@ -118,6 +121,7 @@ function buildPublicDonorPipeline(
               name: 1,
               image: 1,
               status: 1,
+              ...(includeContact ? { email: 1 } : {}),
             },
           },
         ],
@@ -165,6 +169,12 @@ function buildPublicDonorPipeline(
       avatar: {
         $ifNull: ["$profile.imageUrl", { $ifNull: ["$account.image", null] }],
       },
+      ...(includeContact
+        ? {
+            email: { $ifNull: ["$account.email", ""] },
+            phone: { $ifNull: ["$profile.phone", ""] },
+          }
+        : {}),
       updatedAt: 1,
     },
   });
@@ -241,7 +251,11 @@ export async function getPublicDonorById(
 ): Promise<PublicDonorDTO | null> {
   await connectDB();
 
-  const pipeline = buildPublicDonorPipeline({ userId: donorId });
+  const pipeline = buildPublicDonorPipeline(
+    { userId: donorId },
+    undefined,
+    true
+  );
   const [item] = await DonorProfileModel.aggregate<PublicDonorDTO>([
     ...pipeline,
     { $limit: 1 },
