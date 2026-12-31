@@ -1,7 +1,14 @@
 import { z } from "zod";
+import { BLOOD_GROUPS } from "../../constants/blood-groups";
 
 export const updateProfileSchema = z
   .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Name cannot be empty.")
+      .max(120, "Name must be 120 characters or fewer.")
+      .optional(),
     phone: z
       .string()
       .trim()
@@ -17,6 +24,12 @@ export const updateProfileSchema = z
       .trim()
       .max(100, "District must be 100 characters or fewer.")
       .optional(),
+    upazila: z
+      .string()
+      .trim()
+      .max(100, "Upazila must be 100 characters or fewer.")
+      .optional(),
+    bloodGroup: z.enum([...BLOOD_GROUPS, ""]).optional(),
     address: z
       .string()
       .trim()

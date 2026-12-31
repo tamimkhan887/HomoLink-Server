@@ -1,4 +1,5 @@
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
+import { BLOOD_GROUPS } from "../../constants/blood-groups";
 
 const applicationProfileSchema = new Schema(
   {
@@ -23,6 +24,16 @@ const applicationProfileSchema = new Schema(
       type: String,
       trim: true,
       maxlength: 100,
+    },
+    upazila: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+    bloodGroup: {
+      type: String,
+      enum: [...BLOOD_GROUPS, ""],
+      trim: true,
     },
     address: {
       type: String,
