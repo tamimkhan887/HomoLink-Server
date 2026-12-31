@@ -1,86 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "dist/**"
+    }
+  },
   "rewrites": [
     {
-      "source": "/",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/auth",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/auth/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/health",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/health/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/profiles/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/donors",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/donors/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/requests",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/requests/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/notifications",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/notifications/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/donations",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/donations/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/dashboard/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/admin/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/payments",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/payments/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/ai/(.*)",
-      "destination": "/api/index.ts"
-    },
-    {
-      "source": "/api/v1/(.*)",
-      "destination": "/api/index.ts"
+      "source": "/(.*)",
+      "destination": "/api/index.js"
     }
   ]
 }
