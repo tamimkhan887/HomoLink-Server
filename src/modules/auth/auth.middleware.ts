@@ -1,7 +1,5 @@
-import { fromNodeHeaders } from "better-auth/node";
 import type { RequestHandler } from "express";
 import { ObjectId } from "mongodb";
-import { getAuth } from "../../config/auth";
 import { connectDB } from "../../config/database";
 import type { ApiErrorResponse } from "../../types/api";
 import { catchAsync } from "../../utils/catchAsync";
@@ -101,6 +99,10 @@ export const requireAuth: RequestHandler = catchAsync(async (req, res, next) => 
     return;
   }
 
+  const [{ fromNodeHeaders }, { getAuth }] = await Promise.all([
+    import("better-auth/node"),
+    import("../../config/auth.js"),
+  ]);
   const auth = await getAuth();
   const headers = fromNodeHeaders(req.headers);
   const result = await auth.api.getSession({ headers });

@@ -1,8 +1,6 @@
-import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express, { type Express } from "express";
 import morgan from "morgan";
-import { getAuth } from "./config/auth";
 import { corsOptions } from "./config/cors";
 import { isProduction } from "./config/env";
 import { errorHandler } from "./middlewares/error-handler";
@@ -36,11 +34,17 @@ function createApp(): Express {
 
   /**
    * Better Auth official Express 5 integration.
+   * Dynamically imported inside the handler so Vercel CommonJS cold starts
+   * never fail before Express initializes (e.g. /api/health).
    * MUST be mounted BEFORE express.json() so raw request bodies remain intact.
    */
   application.all(
     "/api/auth/{*splat}",
     catchAsync(async (req, res) => {
+      const [{ toNodeHandler }, { getAuth }] = await Promise.all([
+        import("better-auth/node"),
+        import("./config/auth.js"),
+      ]);
       const auth = await getAuth();
       const handler = toNodeHandler(auth);
       await handler(req, res);
@@ -50,6 +54,13 @@ function createApp(): Express {
   // Body parsers apply to application routes mounted after Better Auth
   application.use(express.json({ limit: "1mb" }));
   application.use(express.urlencoded({ extended: true }));
+
+  application.get("/", (_req, res) => {
+    res.status(200).json({
+      success: true,
+      message: "HemoLink Blood Donation API is running",
+    });
+  });
 
   application.use("/api/health", healthRouter);
   application.use("/api/v1/auth", authRouter);
