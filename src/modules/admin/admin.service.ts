@@ -17,6 +17,11 @@ import {
   REQUEST_STATUSES,
 } from "../donations/donation-request.model";
 import { DonorProfileModel } from "../donor/donor.model";
+import { PaymentTransactionModel } from "../payment/payment.model";
+import {
+  PAYMENT_STATUSES,
+  VERIFICATION_STATUSES as PAYMENT_VERIFICATION_STATUSES,
+} from "../payment/payment.types";
 import { AdminAuditLogModel, type AdminAction } from "./admin-audit-log.model";
 import { escapeAdminRegex } from "./admin.validation";
 
@@ -64,6 +69,7 @@ export async function getAdminDashboardStats() {
     pendingDonations,
     bloodGroupDemand,
     requestsByStatus,
+    fundingAgg,
   ] = await Promise.all([
     usersCol.countDocuments(),
     DonorProfileModel.countDocuments(),
@@ -93,6 +99,15 @@ export async function getAdminDashboardStats() {
       { $group: { _id: "$status", count: { $sum: 1 } } },
       { $project: { _id: 0, status: "$_id", count: 1 } },
     ]),
+    PaymentTransactionModel.aggregate<{ totalAmount: number }>([
+      {
+        $match: {
+          status: PAYMENT_STATUSES.SUCCESS,
+          verificationStatus: PAYMENT_VERIFICATION_STATUSES.VERIFIED,
+        },
+      },
+      { $group: { _id: null, totalAmount: { $sum: "$amount" } } },
+    ]),
   ]);
 
   return {
@@ -105,6 +120,7 @@ export async function getAdminDashboardStats() {
     canceledRequests,
     verifiedDonations,
     pendingDonations,
+    totalFunding: fundingAgg[0]?.totalAmount ?? 0,
     bloodGroupDemand,
     requestsByStatus,
   };

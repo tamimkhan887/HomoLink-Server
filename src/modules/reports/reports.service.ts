@@ -10,6 +10,7 @@ import {
   REQUEST_STATUSES,
 } from "../donations/donation-request.model";
 import { DonorProfileModel } from "../donor/donor.model";
+import { ApplicationProfileModel } from "../profile/profile.model";
 import {
   buildReportPdfBuffer,
   type PdfMetricRow,
@@ -52,11 +53,21 @@ function buildRequestFilter(filters: ReportFilterInput): Record<string, unknown>
   return match;
 }
 
-function buildDonorFilter(filters: ReportFilterInput): Record<string, unknown> {
+async function buildDonorFilter(
+  filters: ReportFilterInput
+): Promise<Record<string, unknown>> {
   const match: Record<string, unknown> = {};
   const dateRange = buildDateRangeFilter(filters.startDate, filters.endDate);
   if (dateRange) match.createdAt = dateRange;
   if (filters.bloodGroup) match.bloodGroup = filters.bloodGroup;
+  if (filters.district) {
+    const profiles = await ApplicationProfileModel.find({
+      district: new RegExp(escapeRegex(filters.district), "i"),
+    })
+      .select("userId")
+      .lean();
+    match.userId = { $in: profiles.map((p) => p.userId) };
+  }
   return match;
 }
 
@@ -86,8 +97,12 @@ export async function getReportsOverview(filters: ReportFilterInput) {
   if (!db) throw new AppError("Database unavailable.", 503);
 
   const reqMatch = buildRequestFilter(filters);
-  const donorMatch = buildDonorFilter(filters);
+  const donorMatch = await buildDonorFilter(filters);
   const donationMatch = buildDonationFilter(filters);
+
+  const userMatch: Record<string, unknown> = {};
+  const userDateRange = buildDateRangeFilter(filters.startDate, filters.endDate);
+  if (userDateRange) userMatch.createdAt = userDateRange;
 
   const [
     totalUsers,
@@ -102,7 +117,7 @@ export async function getReportsOverview(filters: ReportFilterInput) {
     pendingDonations,
     rejectedDonations,
   ] = await Promise.all([
-    db.collection("user").countDocuments(),
+    db.collection("user").countDocuments(userMatch),
     DonorProfileModel.countDocuments(donorMatch),
     DonorProfileModel.countDocuments({
       ...donorMatch,
@@ -157,7 +172,7 @@ export async function getReportsOverview(filters: ReportFilterInput) {
 
 export async function getBloodGroupAnalytics(filters: ReportFilterInput) {
   await connectDB();
-  const donorMatch = buildDonorFilter(filters);
+  const donorMatch = await buildDonorFilter(filters);
   const reqMatch = buildRequestFilter(filters);
 
   const [donorCounts, requestCounts] = await Promise.all([
@@ -264,6 +279,14 @@ export async function getMonthlyTrends(filters: ReportFilterInput) {
     createdAt: { $gte: dateStart, $lte: dateEnd },
   };
   if (filters.bloodGroup) donorMatch.bloodGroup = filters.bloodGroup;
+  if (filters.district) {
+    const profiles = await ApplicationProfileModel.find({
+      district: new RegExp(escapeRegex(filters.district), "i"),
+    })
+      .select("userId")
+      .lean();
+    donorMatch.userId = { $in: profiles.map((p) => p.userId) };
+  }
 
   const reqMatch: Record<string, unknown> = {
     createdAt: { $gte: dateStart, $lte: dateEnd },
