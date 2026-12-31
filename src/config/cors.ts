@@ -2,6 +2,11 @@ import type { CorsOptions } from "cors";
 import { AppError } from "../utils/appError";
 import { env } from "./env";
 
+const GATEWAY_CALLBACK_ORIGINS = [
+  "https://sandbox.sslcommerz.com",
+  "https://securepay.sslcommerz.com",
+];
+
 export const corsOptions: CorsOptions = {
   origin(origin, callback) {
     // Allow non-browser requests (e.g., curl, server-to-server, health checks)
@@ -10,7 +15,12 @@ export const corsOptions: CorsOptions = {
       return;
     }
 
-    if (env.allowedOrigins.includes(origin)) {
+    const normalized = origin.replace(/\/+$/, "");
+
+    if (
+      env.allowedOrigins.includes(normalized) ||
+      GATEWAY_CALLBACK_ORIGINS.includes(normalized)
+    ) {
       callback(null, true);
       return;
     }

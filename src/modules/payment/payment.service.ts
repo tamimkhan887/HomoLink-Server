@@ -64,7 +64,7 @@ function generateTransactionId(): string {
 }
 
 export function getPrimaryFrontendUrl(): string {
-  return env.allowedOrigins[0] ?? "http://localhost:3000";
+  return env.allowedOrigins[0] ?? "https://homolink-client.vercel.app";
 }
 
 export async function initiatePayment(
